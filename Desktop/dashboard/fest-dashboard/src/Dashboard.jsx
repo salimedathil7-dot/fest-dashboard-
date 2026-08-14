@@ -493,9 +493,7 @@ return (
 </div>
 
 
-<button className="viewBtn">
-  CONGRATULATIONS
-</button>
+
 
 </div>
 

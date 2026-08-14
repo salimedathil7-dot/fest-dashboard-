@@ -6,6 +6,7 @@ function Programmes({ setPage }) {
 
   const [programmes, setProgrammes] = useState([]);
 
+  const [code, setCode] = useState("");
   const [programme, setProgramme] = useState("");
   const [category, setCategory] = useState("");
   const [venue, setVenue] = useState("");
@@ -19,201 +20,256 @@ function Programmes({ setPage }) {
 
     if (!error) {
       setProgrammes(data);
+    } else {
+      alert(error.message);
     }
   };
- const toggleStatus = async (id, currentStatus) => {
-  const newStatus =
-    currentStatus === "Published" ? "Pending" : "Published";
 
-  const { error } = await supabase
-    .from("programmes")
-    .update({ status: newStatus })
-    .eq("id", id);
+  const toggleStatus = async (id, currentStatus) => {
+    const newStatus =
+      currentStatus === "Published" ? "Pending" : "Published";
 
-  if (!error) {
+    const { error } = await supabase
+      .from("programmes")
+      .update({ status: newStatus })
+      .eq("id", id);
+
+    if (error) {
+      alert(error.message);
+      return;
+    }
+
     loadProgrammes();
-  }
-};
+  };
 
   useEffect(() => {
     loadProgrammes();
   }, []);
-  const handleSave = async () => {
-  if (editId !== null) {
-    const { error } = await supabase
-      .from("programmes")
-      .update({
-        programme,
-        category,
-        venue,
-      })
-      .eq("id", editId);
 
-    if (error) {
-      alert(error.message);
+  const handleSave = async () => {
+    if (!code || !programme || !category || !venue) {
+      alert("Please fill all fields");
       return;
     }
 
-    alert("Programme Updated");
-  } else {
-    const { error } = await supabase
-      .from("programmes")
-      .insert([
-        {
+    if (editId !== null) {
+      const { error } = await supabase
+        .from("programmes")
+        .update({
+          code,
           programme,
           category,
           venue,
-        },
-      ]);
+        })
+        .eq("id", editId);
+
+      if (error) {
+        alert(error.message);
+        return;
+      }
+
+      alert("Programme Updated");
+    } else {
+      const { error } = await supabase
+        .from("programmes")
+        .insert([
+          {
+            code,
+            programme,
+            category,
+            venue,
+            status: "Pending",
+          },
+        ]);
+
+      if (error) {
+        alert(error.message);
+        return;
+      }
+
+      alert("Programme Saved");
+    }
+
+    loadProgrammes();
+
+    setCode("");
+    setProgramme("");
+    setCategory("");
+    setVenue("");
+    setEditId(null);
+    setShowForm(false);
+  };
+
+  const handleDelete = async (id) => {
+    const ok = window.confirm("Delete this Programme?");
+
+    if (!ok) return;
+
+    const { error } = await supabase
+      .from("programmes")
+      .delete()
+      .eq("id", id);
 
     if (error) {
       alert(error.message);
       return;
     }
 
-    alert("Programme Saved");
-  }
+    loadProgrammes();
+  };
 
-  loadProgrammes();
+  return (
+    <div style={{ padding: "30px" }}>
+      <button onClick={() => setPage("dashboard")}>
+        ← Dashboard
+      </button>
 
-  setProgramme("");
-  setCategory("");
-  setVenue("");
-  setEditId(null);
-  setShowForm(false);
-};
+      <h1>Programmes</h1>
 
-const handleDelete = async (id) => {
-  const ok = window.confirm("Delete this Programme?");
+      <button
+        onClick={() => {
+          setShowForm(true);
+          setEditId(null);
+          setCode("");
+          setProgramme("");
+          setCategory("");
+          setVenue("");
+        }}
+      >
+        Add Programme
+      </button>
 
-  if (!ok) return;
+      {showForm && (
+        <div style={{ marginTop: "20px" }}>
 
-  const { error } = await supabase
-    .from("programmes")
-    .delete()
-    .eq("id", id);
+          {/* Programme Code */}
+          <input
+            type="text"
+            placeholder="Programme Code"
+            value={code}
+            onChange={(e) => setCode(e.target.value)}
+          />
+          <br />
+          <br />
 
-  if (error) {
-    alert(error.message);
-    return;
-  }
+          {/* Programme Name */}
+          <input
+            type="text"
+            placeholder="Programme"
+            value={programme}
+            onChange={(e) => setProgramme(e.target.value)}
+          />
+          <br />
+          <br />
 
-  loadProgrammes();
-};
-return (
-  <div style={{ padding: "30px" }}>
-    <button onClick={() => setPage("dashboard")}>
-      ← Dashboard
-    </button>
+          {/* Category */}
+          <input
+            type="text"
+            placeholder="Category"
+            value={category}
+            onChange={(e) => setCategory(e.target.value)}
+          />
+          <br />
+          <br />
 
-    <h1>Programmes</h1>
+          {/* Venue */}
+          <input
+            type="text"
+            placeholder="Venue"
+            value={venue}
+            onChange={(e) => setVenue(e.target.value)}
+          />
+          <br />
+          <br />
 
-    <button
-      onClick={() => {
-        setShowForm(true);
-        setEditId(null);
-        setProgramme("");
-        setCategory("");
-        setVenue("");
-      }}
-    >
-      Add Programme
-    </button>
-
-    {showForm && (
-      <div style={{ marginTop: "20px" }}>
-        <input
-          type="text"
-          placeholder="Programme"
-          value={programme}
-          onChange={(e) => setProgramme(e.target.value)}
-        />
-        <br />
-        <br />
-
-        <input
-          type="text"
-          placeholder="Category"
-          value={category}
-          onChange={(e) => setCategory(e.target.value)}
-        />
-        <br />
-        <br />
-
-        <input
-          type="text"
-          placeholder="Venue"
-          value={venue}
-          onChange={(e) => setVenue(e.target.value)}
-        />
-        <br />
-        <br />
-
-        <button onClick={handleSave}>
-          {editId !== null ? "Update" : "Save"}
-        </button>
-      </div>
-    )}
-    <table
-      border="1"
-      cellPadding="10"
-      style={{ marginTop: "20px", width: "100%" }}
-    >
-      <thead>
-        <tr>
-          <th>ID</th>
-          <th>Programme</th>
-          <th>Category</th>
-          <th>Venue</th>
-          <th>Status</th>
-          <th>Action</th>
-        </tr>
-      </thead>
-
-      <tbody>
-        {programmes.map((item) => (
-          <tr key={item.id}>
-            <td>{item.id}</td>
-            <td>{item.programme}</td>
-            <td>{item.category}</td>
-            <td>{item.venue}</td>
-            <td>{item.status}</td>
-
-            <td>
-              <button
-                onClick={() => {
-                  setEditId(item.id);
-                  setProgramme(item.programme);
-                  setCategory(item.category);
-                  setVenue(item.venue);
-                  setShowForm(true);
-                }}
-              >
-                Edit
-              </button>
-
-              <button
-                onClick={() => handleDelete(item.id)}
-                style={{ marginLeft: "10px", color: "red" }}
-              >
-                Delete
-                </button>
-               <button
-  onClick={() => toggleStatus(item.id, item.status)}
-  style={{ marginLeft: "10px", color: "green" }}
->
-  {item.status === "Published"
-    ? "Make Pending"
-    : "Publish"}
-</button>
-    
-            </td>
+          <button onClick={handleSave}>
+            {editId !== null ? "Update" : "Save"}
+          </button>
+        </div>
+      )}
+      <table
+        border="1"
+        cellPadding="10"
+        style={{
+          marginTop: "20px",
+          width: "100%",
+          borderCollapse: "collapse",
+        }}
+      >
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Code</th>
+            <th>Programme</th>
+            <th>Category</th>
+            <th>Venue</th>
+            <th>Status</th>
+            <th>Action</th>
           </tr>
-        ))}
-      </tbody>
-    </table>
-  </div>
-);
+        </thead>
+
+        <tbody>
+          {programmes.map((item) => (
+            <tr key={item.id}>
+              <td>{item.id}</td>
+
+              <td>{item.code}</td>
+
+              <td>{item.programme}</td>
+
+              <td>{item.category}</td>
+
+              <td>{item.venue}</td>
+
+              <td>{item.status}</td>
+
+              <td>
+                {/* Edit */}
+                <button
+                  onClick={() => {
+                    setEditId(item.id);
+                    setCode(item.code || "");
+                    setProgramme(item.programme || "");
+                    setCategory(item.category || "");
+                    setVenue(item.venue || "");
+                    setShowForm(true);
+                  }}
+                >
+                  Edit
+                </button>
+
+                {/* Delete */}
+                <button
+                  onClick={() => handleDelete(item.id)}
+                  style={{
+                    marginLeft: "10px",
+                    color: "red",
+                  }}
+                >
+                  Delete
+                </button>
+
+                {/* Publish / Pending */}
+                <button
+                  onClick={() =>
+                    toggleStatus(item.id, item.status)
+                  }
+                  style={{
+                    marginLeft: "10px",
+                    color: "green",
+                  }}
+                >
+                  {item.status === "Published"
+                    ? "Make Pending"
+                    : "Publish"}
+                </button>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
 }
 
 export default Programmes;
